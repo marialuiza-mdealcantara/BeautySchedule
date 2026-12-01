@@ -1,5 +1,11 @@
 # BeautySchedule — SaaS de Agendamento para Salões de Beleza
 
+## Entregas da disciplina
+
+Os quatro itens (preparação SaaS, problemas em nuvem, variáveis no serviço e fluxo de dados) estão em [`docs/entregas/`](docs/entregas/README.md).
+
+---
+
 ## 1. Visão Geral
 
 O **BeautySchedule** é um projeto acadêmico desenvolvido para a disciplina de **SaaS Infrastructure**. A proposta é oferecer um sistema de gerenciamento de agendamentos para salões de beleza estruturado em uma arquitetura de **3 camadas** (Apresentação, Aplicação/Negócio e Persistência/Dados) e modelo **SaaS Multi-Tenant**.
