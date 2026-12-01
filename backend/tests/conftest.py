@@ -10,7 +10,18 @@ import pytest
 from fastapi.testclient import TestClient
 
 from backend.app.database import init_sqlite_db
+from backend.app.gerenciar import definir_senha
 from backend.app.main import app
+
+SENHA_TESTE = "senha-somente-para-testes"
+
+
+def entrar(cliente: TestClient, email: str, senha: str = SENHA_TESTE) -> dict:
+    """Faz login e configura o token CSRF no cliente de testes."""
+    resposta = cliente.post("/api/auth/login", json={"email": email, "senha": senha})
+    assert resposta.status_code == 200, resposta.text
+    cliente.headers["X-CSRF-Token"] = resposta.json()["csrf_token"]
+    return resposta.json()
 
 
 @pytest.fixture()
@@ -20,12 +31,11 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Generator[TestCli
     monkeypatch.setenv("APP_ENV", "testing")
     monkeypatch.setenv("DB_ENGINE", "sqlite")
     monkeypatch.setenv("SQLITE_PATH", str(test_db_file))
-    monkeypatch.setenv("DEFAULT_SALAO_ID", "1")
-    monkeypatch.setenv("DEFAULT_USUARIO_ID", "1")
-
     init_sqlite_db(str(test_db_file), seed=True)
+    definir_senha(1, "camila@studiobelle.com.br", SENHA_TESTE)
 
     with TestClient(app) as test_client:
+        entrar(test_client, "camila@studiobelle.com.br")
         yield test_client
 
     if test_db_file.exists():

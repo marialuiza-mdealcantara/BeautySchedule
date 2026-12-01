@@ -6,15 +6,16 @@ from pathlib import Path
 import sqlite3
 from typing import Any
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 import pymysql
 
 from backend.app.config import get_settings
+from backend.app.dependencies import exigir_gestor
 from backend.app.exceptions import DomainError
-from backend.app.routers import agenda, agendamentos, clientes, relatorios, salao, servicos
+from backend.app.routers import agenda, agendamentos, auth, clientes, relatorios, salao, servicos
 
 FRONTEND_DIR = Path(__file__).resolve().parent.parent.parent / "frontend"
 
@@ -38,6 +39,15 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["*"],
 )
+
+
+@app.middleware("http")
+async def sem_cache_na_api(request: Request, call_next: Any) -> Any:
+    """Impede que respostas com dados de usuários fiquem em cache."""
+    response = await call_next(request)
+    if request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 @app.exception_handler(DomainError)
@@ -83,12 +93,13 @@ def health_check() -> dict[str, Any]:
 
 
 # Registro dos roteadores da camada de aplicação
+app.include_router(auth.router)
 app.include_router(salao.router)
 app.include_router(clientes.router)
 app.include_router(servicos.router)
 app.include_router(agendamentos.router)
 app.include_router(agenda.router)
-app.include_router(relatorios.router)
+app.include_router(relatorios.router, dependencies=[Depends(exigir_gestor)])
 
 # Servir arquivos estáticos do Frontend (Camada de Apresentação)
 if FRONTEND_DIR.exists():

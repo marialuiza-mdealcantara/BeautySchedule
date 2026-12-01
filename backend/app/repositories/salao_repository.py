@@ -39,7 +39,7 @@ class SalaoRepository:
     def get_usuario_by_id(self, salao_id: int, usuario_id: int) -> dict[str, Any] | None:
         row = self.db.fetch_one(
             """
-            SELECT id, salao_id, nome, email, cargo, ativo
+            SELECT id, salao_id, nome, email, cargo, perfil, ativo
             FROM usuarios
             WHERE id = %s AND salao_id = %s
             """,

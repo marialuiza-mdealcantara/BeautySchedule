@@ -2,7 +2,7 @@
 
 ## Entregas da disciplina
 
-Os quatro itens (preparação SaaS, problemas em nuvem, variáveis no serviço e fluxo de dados) estão em [`docs/entregas/`](docs/entregas/README.md).
+Os quatro itens (preparação SaaS, problemas em nuvem, variáveis no serviço e fluxo de dados) e a documentação de [sessão, autenticação e autorização](docs/entregas/05_autenticacao_autorizacao.md) estão em [`docs/entregas/`](docs/entregas/README.md).
 
 ---
 
@@ -50,6 +50,10 @@ Desenvolver uma aplicação web SaaS para **gerenciamento de clientes, serviços
 ---
 
 ## 4. Funcionalidades Implementadas
+
+### Autenticação, Sessão e Autorização
+- Login e logout, com sessão guardada no banco, expiração e proteção CSRF.
+- Perfis **Gestor** e **Atendente**, verificados pela API. Detalhes em [`docs/entregas/05_autenticacao_autorizacao.md`](docs/entregas/05_autenticacao_autorizacao.md).
 
 ### Clientes
 - Cadastrar clientes (nome, telefone/WhatsApp, e-mail e observações).
@@ -146,7 +150,9 @@ BeautySchedule/
 │   │   │   └── servico_service.py
 │   │   ├── config.py              # Carregamento de variáveis de ambiente (.env)
 │   │   ├── database.py            # Conexão MySQL 8.4 e SQLite local/teste
-│   │   ├── dependencies.py        # Resolução segura de Tenant (salao_id no servidor)
+│   │   ├── dependencies.py        # Sessão, permissões e salão do usuário
+│   │   ├── security.py            # Hash de senhas e tokens
+│   │   ├── gerenciar.py           # Comando para definir senhas
 │   │   ├── exceptions.py          # Exceções de domínio
 │   │   ├── main.py                # Aplicação FastAPI e montagem do Frontend
 │   │   └── schemas.py             # Contratos e validações Pydantic
@@ -199,7 +205,7 @@ O modelo relacional MySQL 8.4 foi projetado para atender **múltiplos salões na
 
 ### Garantia de Isolamento SaaS
 - **No Banco de Dados**: Chaves estrangeiras compostas (`FOREIGN KEY (cliente_id, salao_id) REFERENCES clientes (id, salao_id)`, etc.) garantem que um agendamento de um salão jamais possa ser associado a clientes, serviços ou usuários de outro salão.
-- **No Backend**: O `salao_id` é resolvido exclusivamente no servidor (`get_tenant_context`) e **nunca é aceito do corpo da requisição enviado pelo frontend** (`extra="forbid"` nos schemas Pydantic).
+- **No Backend**: O `salao_id` vem da sessão do usuário autenticado (`get_tenant_context`) e **nunca é aceito do corpo da requisição enviado pelo frontend** (`extra="forbid"` nos schemas Pydantic).
 
 ---
 
@@ -236,8 +242,9 @@ Conforme escopo definido para a disciplina, não fazem parte desta versão:
    DB_NAME=beauty_schedule
    DB_USER=beauty_user
    DB_PASSWORD=SUA_SENHA_SEGURA
-   DEFAULT_SALAO_ID=1
-   DEFAULT_USUARIO_ID=1
+   SESSION_IDLE_MINUTES=30
+   SESSION_MAX_MINUTES=480
+   SESSION_COOKIE_SECURE=true
    ```
 
 ---
@@ -258,6 +265,12 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -r backend/requirements.txt
 uvicorn backend.app.main:app --reload --host 0.0.0.0 --port 8000
+```
+
+Antes do primeiro acesso, defina a senha de um usuário (em outro terminal, com o ambiente virtual ativo):
+
+```bash
+python -m backend.app.gerenciar definir-senha --salao 1 --email camila@studiobelle.com.br
 ```
 
 Acesse no navegador:
@@ -285,6 +298,7 @@ Após inspecionar os bancos existentes na VM (`sudo mysql -u root -p -e "SHOW DA
 mysql -u root -p < database/01_create_database.sql
 mysql -u root -p < database/02_create_tables.sql
 mysql -u root -p < database/03_insert_data.sql
+mysql -u root -p < database/04_autenticacao.sql
 ```
 
 ### 12.2. Implantação do Serviço na VM Ubuntu
@@ -292,7 +306,7 @@ mysql -u root -p < database/03_insert_data.sql
    ```bash
    bash deploy/setup_ubuntu.sh
    ```
-2. Configure o arquivo `/opt/beautyschedule/.env` com `DB_ENGINE=mysql` e as credenciais do banco.
+2. Configure o arquivo `/opt/beautyschedule/.env` com `APP_ENV=production`, `DB_ENGINE=mysql` e as credenciais do banco. Configure HTTPS e defina as senhas dos usuários (veja o guia de implantação).
 3. Registre e inicie o serviço `systemd` usando o arquivo renderizado para o usuário da VM:
    ```bash
    sudo cp /opt/beautyschedule/deploy/beautyschedule.service.rendered /etc/systemd/system/beautyschedule.service

@@ -27,4 +27,7 @@ def consultar_agenda_por_data(
 ) -> dict[str, Any]:
     data_alvo = data or datetime.date.today().isoformat()
     service = AgendamentoService(db)
-    return service.consultar_agenda_dia(salao_id=tenant.salao_id, data_str=data_alvo)
+    agenda = service.consultar_agenda_dia(salao_id=tenant.salao_id, data_str=data_alvo)
+    if not tenant.is_gestor:
+        agenda["resumo"]["faturamento_previsto_dia"] = None
+    return agenda

@@ -73,6 +73,7 @@ BeautySchedule na VM Ubuntu Linux.
                 <script order="1">database/01_create_database.sql</script>
                 <script order="2">database/02_create_tables.sql</script>
                 <script order="3">database/03_insert_data.sql</script>
+                <script order="4">database/04_autenticacao.sql</script>
             </scripts>
         </tier>
     </tiers>

@@ -19,12 +19,21 @@ flowchart LR
     P1("1. Gerenciar clientes")
     P2("2. Gerenciar serviços")
     P3("3. Gerenciar agendamentos e agenda")
-    P4("4. Gerar relatórios")
+    P4("4. Gerar relatórios (Gestor)")
+    P0("0. Autenticar e controlar o acesso")
+    D5[("Usuários")]
+    D6[("Sessões")]
+    D7[("Tentativas de login")]
     D1[("Clientes")]
     D2[("Serviços")]
     D3[("Agendamentos")]
     D4[("Horários de funcionamento")]
 
+    E -- "e-mail e senha" --> P0
+    P0 -- "sessão ou erro" --> E
+    D5 -- "credenciais e perfil" --> P0
+    P0 <-- "dados da sessão" --> D6
+    P0 <-- "contagem" --> D7
     E <--> P1
     E <--> P2
     E <--> P3
@@ -41,6 +50,7 @@ flowchart LR
     D3 --> P4
 ```
 
+Os processos 1 a 4 exigem uma sessão validada pelo processo 0. Veja o [fluxo da sessão](05_autenticacao_autorizacao.md).
 As tabelas `saloes` e `usuarios` fornecem os dados do salão e do operador exibidos na interface.
 
 ## Caminho entre as camadas
@@ -67,7 +77,7 @@ sequenceDiagram
     participant DB as Banco de dados
     E->>UI: Informa cliente, serviço, data e hora
     UI->>API: POST /api/agendamentos
-    API->>API: Valida a entrada e define o salão no servidor
+    API->>API: Valida sessão, CSRF e entrada, e obtém o salão da sessão
     API->>S: Envia os dados validados
     S->>DB: Consulta cliente e serviço do salão
     DB-->>S: Dados, duração e preço

@@ -31,3 +31,24 @@ class BusinessRuleError(DomainError):
 
     def __init__(self, message: str) -> None:
         super().__init__(message=message, status_code=422)
+
+
+class AuthenticationError(DomainError):
+    """Credenciais inválidas ou sessão ausente/expirada."""
+
+    def __init__(self, message: str) -> None:
+        super().__init__(message=message, status_code=401)
+
+
+class PermissionDeniedError(DomainError):
+    """Usuário autenticado sem permissão para a ação."""
+
+    def __init__(self, message: str) -> None:
+        super().__init__(message=message, status_code=403)
+
+
+class TooManyAttemptsError(DomainError):
+    """Excesso de tentativas de login."""
+
+    def __init__(self, message: str) -> None:
+        super().__init__(message=message, status_code=429)
