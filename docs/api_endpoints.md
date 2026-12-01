@@ -6,6 +6,18 @@ Quando a aplicação estiver em execução, a documentação interativa OpenAPI 
 
 ---
 
+## Autenticação
+
+Exceto `/api/health` e `/api/auth/login`, as rotas da API exigem sessão (`401` sem ela). `POST`, `PUT` e `PATCH` com sessão exigem `X-CSRF-Token`. As rotas de escrita de serviços e os relatórios são exclusivos do Gestor (`403`).
+
+| Método | Rota | Descrição |
+|---|---|---|
+| `POST` | `/api/auth/login` | Recebe `email` e `senha` e cria a sessão |
+| `GET` | `/api/auth/me` | Retorna o usuário da sessão e o token CSRF |
+| `POST` | `/api/auth/logout` | Encerra a sessão |
+
+---
+
 ## 1. Infraestrutura e Contexto do Salão
 
 | Método | Rota | Descrição |

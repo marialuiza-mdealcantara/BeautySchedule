@@ -6,7 +6,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, Query, status
 
 from backend.app.database import DatabaseConnection, get_db
-from backend.app.dependencies import TenantContext, get_tenant_context
+from backend.app.dependencies import TenantContext, exigir_gestor, get_tenant_context
 from backend.app.schemas import ServicoCreate, ServicoResponse, ServicoUpdate
 from backend.app.services.servico_service import ServicoService
 
@@ -53,6 +53,7 @@ def obter_servico(
     response_model=ServicoResponse,
     status_code=status.HTTP_201_CREATED,
     summary="Cadastra um novo serviço informando duração e preço",
+    dependencies=[Depends(exigir_gestor)],
 )
 def cadastrar_servico(
     payload: ServicoCreate,
@@ -67,6 +68,7 @@ def cadastrar_servico(
     "/{servico_id}",
     response_model=ServicoResponse,
     summary="Edita informações, duração ou preço de um serviço",
+    dependencies=[Depends(exigir_gestor)],
 )
 def editar_servico(
     servico_id: int,
@@ -84,6 +86,7 @@ def editar_servico(
     "/{servico_id}/inativar",
     response_model=ServicoResponse,
     summary="Inativa um serviço do catálogo",
+    dependencies=[Depends(exigir_gestor)],
 )
 def inativar_servico(
     servico_id: int,
@@ -98,6 +101,7 @@ def inativar_servico(
     "/{servico_id}/reativar",
     response_model=ServicoResponse,
     summary="Reativa um serviço anteriormente inativado",
+    dependencies=[Depends(exigir_gestor)],
 )
 def reativar_servico(
     servico_id: int,

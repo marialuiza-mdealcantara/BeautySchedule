@@ -18,6 +18,14 @@ def _parse_cors_origins(raw_value: str) -> tuple[str, ...]:
     return tuple(origins)
 
 
+def _cookie_seguro() -> bool:
+    """Sem configuração explícita, exige HTTPS fora de desenvolvimento e testes."""
+    ambiente = os.getenv("APP_ENV", "development").lower()
+    padrao = "false" if ambiente in ("development", "testing") else "true"
+    valor = os.getenv("SESSION_COOKIE_SECURE", "").strip() or padrao
+    return valor.lower() in ("1", "true", "yes")
+
+
 @dataclass(slots=True)
 class Settings:
     """Estrutura imutável de configuração carregada do ambiente."""
@@ -43,9 +51,10 @@ class Settings:
         "SQLITE_PATH", str(BASE_DIR / "backend" / "beauty_schedule_local.db")
     )
 
-    # Isolamento SaaS: resolvido exclusivamente no servidor
-    default_salao_id: int = int(os.getenv("DEFAULT_SALAO_ID", "1"))
-    default_usuario_id: int = int(os.getenv("DEFAULT_USUARIO_ID", "1"))
+    # Sessão: expiração por inatividade, duração máxima e cookie somente via HTTPS
+    session_idle_minutes: int = 30
+    session_max_minutes: int = 480
+    session_cookie_secure: bool = False
 
 
 def get_settings() -> Settings:
@@ -67,6 +76,7 @@ def get_settings() -> Settings:
         sqlite_path=os.getenv(
             "SQLITE_PATH", str(BASE_DIR / "backend" / "beauty_schedule_local.db")
         ),
-        default_salao_id=int(os.getenv("DEFAULT_SALAO_ID", "1")),
-        default_usuario_id=int(os.getenv("DEFAULT_USUARIO_ID", "1")),
+        session_idle_minutes=int(os.getenv("SESSION_IDLE_MINUTES", "30")),
+        session_max_minutes=int(os.getenv("SESSION_MAX_MINUTES", "480")),
+        session_cookie_secure=_cookie_seguro(),
     )

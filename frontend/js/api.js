@@ -3,13 +3,18 @@
  */
 
 const ApiClient = (() => {
+    let csrfToken = "";
+    let aoExpirarSessao = null;
+
     async function request(path, options = {}) {
         const config = {
+            ...options,
+            credentials: "same-origin",
             headers: {
                 "Content-Type": "application/json",
+                ...(csrfToken ? { "X-CSRF-Token": csrfToken } : {}),
                 ...(options.headers || {}),
             },
-            ...options,
         };
 
         const response = await fetch(path, config);
@@ -33,7 +38,12 @@ const ApiClient = (() => {
                         .join(" | ");
                 }
             }
-            throw new Error(errorMessage);
+            if (response.status === 401 && path !== "/api/auth/login" && aoExpirarSessao) {
+                aoExpirarSessao(errorMessage);
+            }
+            const erro = new Error(errorMessage);
+            erro.status = response.status;
+            throw erro;
         }
 
         return data;
@@ -50,7 +60,27 @@ const ApiClient = (() => {
         return qs ? `?${qs}` : "";
     }
 
+    async function guardarSessao(promessa) {
+        const sessao = await promessa;
+        csrfToken = sessao.csrf_token;
+        return sessao;
+    }
+
     return {
+        // Autenticação e sessão
+        login: (email, senha) =>
+            guardarSessao(
+                request("/api/auth/login", {
+                    method: "POST",
+                    body: JSON.stringify({ email, senha }),
+                })
+            ),
+        usuarioAtual: () => guardarSessao(request("/api/auth/me")),
+        logout: () => request("/api/auth/logout", { method: "POST" }),
+        definirAoExpirarSessao: (callback) => {
+            aoExpirarSessao = callback;
+        },
+
         // Salão e Expediente
         obterSalaoAtual: () => request("/api/salao"),
 

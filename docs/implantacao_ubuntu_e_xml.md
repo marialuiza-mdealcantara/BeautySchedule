@@ -27,6 +27,7 @@
    mysql -u root -p < database/01_create_database.sql
    mysql -u root -p < database/02_create_tables.sql
    mysql -u root -p < database/03_insert_data.sql
+   mysql -u root -p < database/04_autenticacao.sql
    ```
 4. Crie/configure o usuário da aplicação no MySQL 8.4:
    ```sql
@@ -60,11 +61,18 @@ DB_NAME=beauty_schedule
 DB_USER=beauty_user
 DB_PASSWORD=SUA_SENHA_SEGURA
 
-DEFAULT_SALAO_ID=1
-DEFAULT_USUARIO_ID=1
+SESSION_IDLE_MINUTES=30
+SESSION_MAX_MINUTES=480
+SESSION_COOKIE_SECURE=true
 ```
 
-### 1.4. Configuração do Serviço no Linux (`systemd`)
+### 1.4. Senhas, HTTPS e atualização de uma instalação existente
+
+- **Senhas:** `cd /opt/beautyschedule && .venv/bin/python -m backend.app.gerenciar definir-senha --salao 1 --email camila@studiobelle.com.br`
+- **HTTPS:** com `SESSION_COOKIE_SECURE=true`, o login pelo navegador só funciona em HTTPS (o endereço local `localhost` pode ser exceção). O arquivo do Nginx deste repositório configura somente HTTP; o certificado precisa ser configurado no servidor. Com Nginx, use `APP_HOST=127.0.0.1`.
+- **Instalação existente:** faça backup do banco, atualize os arquivos, execute somente `database/04_autenticacao.sql` (não é preciso repetir o `03`, que sobrescreve dados de exemplo), ajuste o `.env`, defina as senhas e reinicie o serviço. Os perfis novos começam como Atendente, exceto as gestoras de demonstração; use `--perfil GESTOR` para os demais gestores.
+
+### 1.5. Configuração do Serviço no Linux (`systemd`)
 
 Para manter a API FastAPI em execução contínua e iniciar automaticamente no boot da VM Ubuntu, o script `deploy/setup_ubuntu.sh` gera automaticamente o arquivo `/opt/beautyschedule/deploy/beautyschedule.service.rendered` substituindo `__APP_USER__` e `__APP_GROUP__` pelo usuário e grupo reais da VM (sem presumir que o usuário se chama `ubuntu`):
 

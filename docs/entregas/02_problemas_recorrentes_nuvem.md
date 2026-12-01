@@ -6,7 +6,7 @@ Configurações feitas diretamente em um servidor não aparecem aqui.
 | Problema | Impacto | Situação no projeto | Como tratar |
 |---|---|---|---|
 | Concorrência | Dois atendimentos no mesmo horário | O conflito é verificado antes da gravação, sem trava (ver abaixo) | Verificar e gravar na mesma transação, com trava |
-| Acesso sem autenticação | Exposição e alteração de dados de clientes | Não há login | Implementar autenticação e permissões antes de expor o sistema |
+| Acesso indevido | Exposição e alteração de dados de clientes | Há login, sessão e perfis ([detalhes](05_autenticacao_autorizacao.md)) | Usar senhas fortes e HTTPS; acrescentar um limite geral de requisições |
 | Vazamento entre tenants | Um salão vê dados de outro | Há filtro por `salao_id` e chaves compostas | Manter o filtro em novas consultas e testar o isolamento |
 | Tráfego sem criptografia | Dados podem ser interceptados | O arquivo do Nginx configura apenas a porta 80 (HTTP) | Configurar HTTPS com certificado |
 | Porta da aplicação exposta | Acesso direto, sem passar pelo Nginx | O padrão `APP_HOST=0.0.0.0` escuta em todas as interfaces | Com Nginx, usar `APP_HOST=127.0.0.1` e restringir o firewall |

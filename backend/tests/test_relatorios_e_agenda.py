@@ -8,7 +8,9 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 
 from backend.app.database import init_sqlite_db
+from backend.app.gerenciar import definir_senha
 from backend.app.main import app
+from backend.tests.conftest import SENHA_TESTE, entrar
 
 
 def test_consultar_agenda_por_data(client: TestClient) -> None:
@@ -74,18 +76,22 @@ def test_dashboard_cenario_sem_registros(tmp_path: Path, monkeypatch) -> None:
     empty_db = tmp_path / "empty_salon.db"
     monkeypatch.setenv("DB_ENGINE", "sqlite")
     monkeypatch.setenv("SQLITE_PATH", str(empty_db))
-    monkeypatch.setenv("DEFAULT_SALAO_ID", "1")
-    monkeypatch.setenv("DEFAULT_USUARIO_ID", "1")
 
     init_sqlite_db(str(empty_db), seed=False)
     conn = sqlite3.connect(str(empty_db))
     conn.execute(
         "INSERT INTO saloes (id, nome, telefone, ativo) VALUES (1, 'Salão Vazio', '(11) 90000-0000', 1)"
     )
+    conn.execute(
+        "INSERT INTO usuarios (id, salao_id, nome, email, senha_hash, perfil) "
+        "VALUES (1, 1, 'Gestora', 'gestora@vazio.com', 'sem-senha', 'GESTOR')"
+    )
     conn.commit()
     conn.close()
+    definir_senha(1, "gestora@vazio.com", SENHA_TESTE)
 
     with TestClient(app) as tc:
+        entrar(tc, "gestora@vazio.com")
         res_salao = tc.get("/api/salao")
         assert res_salao.status_code == 200
         assert res_salao.json()["salao"]["nome"] == "Salão Vazio"

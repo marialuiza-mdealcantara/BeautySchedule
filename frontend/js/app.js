@@ -921,7 +921,85 @@ document.addEventListener("DOMContentLoaded", () => {
         loadRelatorios();
     });
 
-    // Inicialização
-    loadSalaoHeader();
-    loadDashboard();
+    // =========================================================================
+    // 7. AUTENTICAÇÃO E SESSÃO
+    // =========================================================================
+    const loginScreen = document.getElementById("login-screen");
+    const appLayout = document.getElementById("app-layout");
+    let sessaoAtiva = false;
+
+    function mostrarLogin(mensagem = "") {
+        appLayout.classList.add("hidden");
+        loginScreen.classList.remove("hidden");
+        document.getElementById("login-erro").textContent = mensagem;
+    }
+
+    function iniciarAplicacao(usuario) {
+        sessaoAtiva = true;
+        const gestor = usuario.perfil === "GESTOR";
+        document.body.classList.toggle("perfil-atendente", !gestor);
+        loginScreen.classList.add("hidden");
+        appLayout.classList.remove("hidden");
+        loadSalaoHeader();
+        switchView(gestor ? "dashboard" : "agenda");
+    }
+
+    // Ao encerrar a sessão, a página é recarregada para apagar os dados da tela.
+    function recarregarComAviso(mensagem) {
+        try {
+            sessionStorage.setItem("bs_aviso", mensagem);
+        } catch (_err) {
+            // O aviso é opcional.
+        }
+        window.location.reload();
+    }
+
+    ApiClient.definirAoExpirarSessao((mensagem) => {
+        if (!sessaoAtiva) return;
+        sessaoAtiva = false;
+        appLayout.classList.add("hidden");
+        recarregarComAviso(mensagem);
+    });
+
+    document.getElementById("login-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const senhaInput = document.getElementById("login-senha");
+        try {
+            const usuario = await ApiClient.login(
+                document.getElementById("login-email").value.trim(),
+                senhaInput.value
+            );
+            senhaInput.value = "";
+            iniciarAplicacao(usuario);
+        } catch (err) {
+            senhaInput.value = "";
+            document.getElementById("login-erro").textContent = err.message;
+        }
+    });
+
+    document.getElementById("btn-logout").addEventListener("click", async () => {
+        try {
+            await ApiClient.logout();
+            sessaoAtiva = false;
+            recarregarComAviso("Você saiu do sistema.");
+        } catch (err) {
+            showToast(err.message, "error");
+        }
+    });
+
+    // Inicialização: retoma a sessão existente ou pede login.
+    (async () => {
+        try {
+            iniciarAplicacao(await ApiClient.usuarioAtual());
+        } catch (err) {
+            let aviso = "";
+            try {
+                aviso = sessionStorage.getItem("bs_aviso") || "";
+                sessionStorage.removeItem("bs_aviso");
+            } catch (_err) {
+                aviso = "";
+            }
+            mostrarLogin(aviso || (err.status === 401 ? "" : err.message));
+        }
+    })();
 });

@@ -195,6 +195,22 @@ CREATE TABLE IF NOT EXISTS agendamentos (
     FOREIGN KEY (servico_id, salao_id) REFERENCES servicos (id, salao_id) ON DELETE RESTRICT ON UPDATE CASCADE,
     FOREIGN KEY (usuario_id, salao_id) REFERENCES usuarios (id, salao_id) ON DELETE RESTRICT ON UPDATE CASCADE
 );
+
+CREATE TABLE IF NOT EXISTS sessoes (
+    token_hash TEXT PRIMARY KEY,
+    usuario_id INTEGER NOT NULL,
+    salao_id INTEGER NOT NULL,
+    csrf_token TEXT NOT NULL,
+    ultimo_acesso INTEGER NOT NULL,
+    expira_em INTEGER NOT NULL,
+    FOREIGN KEY (usuario_id, salao_id) REFERENCES usuarios (id, salao_id) ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS tentativas_login (
+    chave TEXT PRIMARY KEY,
+    total INTEGER NOT NULL,
+    inicio INTEGER NOT NULL
+);
 """
 
 SQLITE_SEED_DATA = """
@@ -256,6 +272,21 @@ _SQLITE_INIT_LOCK = threading.Lock()
 _INITIALIZED_SQLITE_PATHS: set[str] = set()
 
 
+def _garantir_coluna_perfil(conn: sqlite3.Connection) -> None:
+    """Adiciona o perfil de acesso (também em bancos locais já existentes)."""
+    colunas = [row[1] for row in conn.execute("PRAGMA table_info(usuarios)")]
+    if "perfil" in colunas:
+        return
+    conn.execute(
+        "ALTER TABLE usuarios ADD COLUMN perfil TEXT NOT NULL DEFAULT 'ATENDENTE' "
+        "CHECK (perfil IN ('GESTOR', 'ATENDENTE'))"
+    )
+    conn.execute(
+        "UPDATE usuarios SET perfil = 'GESTOR' WHERE email IN "
+        "('camila@studiobelle.com.br', 'renata@espacolumiere.com.br')"
+    )
+
+
 def init_sqlite_db(sqlite_path: str, seed: bool = True) -> None:
     """Inicializa o banco SQLite local/teste com schema e dados iniciais caso vazio."""
     with _SQLITE_INIT_LOCK:
@@ -268,6 +299,7 @@ def init_sqlite_db(sqlite_path: str, seed: bool = True) -> None:
                 count = cur.fetchone()[0]
                 if count == 0:
                     conn.executescript(SQLITE_SEED_DATA)
+            _garantir_coluna_perfil(conn)
             conn.commit()
             _INITIALIZED_SQLITE_PATHS.add(os.path.abspath(sqlite_path))
         finally:

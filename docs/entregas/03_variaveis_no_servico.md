@@ -26,8 +26,9 @@ Na execução manual com `uvicorn`, `APP_HOST` e `APP_PORT` do `.env` **não** m
 | `DB_USER` | `beauty_user` | Usuário do MySQL |
 | `DB_PASSWORD` | vazio | Senha do MySQL (segredo) |
 | `SQLITE_PATH` | `backend/beauty_schedule_local.db`, na pasta do projeto | Arquivo do SQLite |
-| `DEFAULT_SALAO_ID` | `1` | Salão ativo na instância |
-| `DEFAULT_USUARIO_ID` | `1` | Operador ativo; deve pertencer ao salão escolhido |
+| `SESSION_IDLE_MINUTES` | `30` | Minutos de inatividade até a sessão expirar |
+| `SESSION_MAX_MINUTES` | `480` | Duração máxima da sessão, em minutos |
+| `SESSION_COOKIE_SECURE` | Automático | `true` exige HTTPS. Sem valor: `false` em `development` e `testing`, `true` nos demais ambientes |
 
 ## Operação na VM
 
@@ -39,7 +40,7 @@ journalctl -u beautyschedule -n 50 --no-pager  # ver os registros
 curl http://127.0.0.1:8000/api/health          # ajuste a porta se tiver mudado
 ```
 
-Quem já instalou a versão anterior da unidade precisa gerar e copiar a nova:
+Quem já instalou a versão anterior deve primeiro seguir a [atualização de instalação existente](../implantacao_ubuntu_e_xml.md) (banco e senhas). Para gerar e copiar a unidade nova:
 
 ```bash
 # na pasta do repositório atualizado
@@ -50,7 +51,7 @@ sudo systemctl restart beautyschedule
 ```
 
 ## Exemplos
-- **Trocar o salão da demonstração:** `DEFAULT_SALAO_ID=2` e `DEFAULT_USUARIO_ID=3` (dados de exemplo), depois reiniciar.
+- **Encurtar a sessão:** `SESSION_IDLE_MINUTES=10`, depois reiniciar.
 - **Usar com Nginx:** `APP_HOST=127.0.0.1`.
 - **Mudar a porta:** alterar `APP_PORT` e também o `proxy_pass` em [`nginx-beautyschedule.conf`](../../deploy/nginx-beautyschedule.conf), se usar Nginx.
   O arquivo XML de proposta continua com a porta 8000.

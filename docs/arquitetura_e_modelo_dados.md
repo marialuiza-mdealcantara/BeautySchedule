@@ -31,7 +31,7 @@ Para atender múltiplos salões de beleza na mesma infraestrutura sem vazamento 
      - `FOREIGN KEY (servico_id, salao_id) REFERENCES servicos (id, salao_id)`
      - `FOREIGN KEY (usuario_id, salao_id) REFERENCES usuarios (id, salao_id)`
    - Isso impede, inclusive no nível do banco de dados MySQL 8.4, que um agendamento do Salão 1 referencie um cliente ou serviço pertencente ao Salão 2.
-3. **Resolução de `salao_id` Exclusivamente no Servidor**:
+3. **Resolução de `salao_id` Exclusivamente no Servidor** (a partir da sessão autenticada):
    - Os schemas de entrada (`ClienteCreate`, `ServicoCreate`, `AgendamentoCreate`, etc.) utilizam `ConfigDict(extra="forbid")` e **não aceitam `salao_id` enviado pelo frontend**.
    - Se uma requisição maliciosa tentar injetar `"salao_id": 2` no JSON, a API rejeita imediatamente com `HTTP 422 Unprocessable Entity`.
 
@@ -42,6 +42,15 @@ Para atender múltiplos salões de beleza na mesma infraestrutura sem vazamento 
 ```mermaid
 erDiagram
     SALOES ||--o{ USUARIOS : possui
+    USUARIOS ||--o{ SESSOES : abre
+    SESSOES {
+        char token_hash PK
+        int usuario_id FK
+        int salao_id FK
+        varchar csrf_token
+        bigint ultimo_acesso
+        bigint expira_em
+    }
     SALOES ||--o{ CLIENTES : atende
     SALOES ||--o{ SERVICOS : oferece
     SALOES ||--o{ HORARIOS_FUNCIONAMENTO : define
@@ -67,6 +76,7 @@ erDiagram
         varchar email
         varchar cargo
         varchar senha_hash
+        varchar perfil
         tinyint ativo
     }
 
