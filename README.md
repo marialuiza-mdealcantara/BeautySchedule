@@ -5,6 +5,10 @@
 Os quatro itens (preparação SaaS, problemas em nuvem, variáveis no serviço e fluxo de dados) e a documentação de [sessão, autenticação e autorização](docs/entregas/05_autenticacao_autorizacao.md) estão em [`docs/entregas/`](docs/entregas/README.md).
 
 ---
+Integrantes do projeto: 
+1. Maria Luiza Moreira de Alcantara - SI/4-AM
+2. Rodrigo Torres Caires - SI/4-AM
+3. Romeu Alho de Brito - SI/4-AM
 
 ## 1. Visão Geral
 
